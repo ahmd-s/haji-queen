@@ -10,6 +10,7 @@ import {
   colourPhotos,
   displayBadge,
   hasPrice,
+  isOnSale,
   isSoldOut,
   photoPosition,
   statusLabel,
@@ -46,7 +47,7 @@ export function ProductCard({
   const [main, alternate] = photos;
   const linked = picked ?? matched?.name;
   const href = `/product/${product.slug}${linked ? `?colour=${encodeURIComponent(linked)}` : ""}`;
-  const badge = isSoldOut(product) ? "Sold out" : displayBadge(product);
+  const badge = isSoldOut(product) ? "Sold out" : isOnSale(product) ? "Sale" : displayBadge(product);
   const swatches = product.colors.filter((c) => c.images?.length);
 
   return (

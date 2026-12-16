@@ -99,6 +99,11 @@ export function hasPrice(p: { priceConfirmed: boolean; price: number }): boolean
   return p.priceConfirmed && p.price > 0;
 }
 
+/** A real markdown set in the admin — never inferred from a badge or copy. */
+export function isOnSale(p: ProductDTO): boolean {
+  return hasPrice(p) && !!p.compareAtPrice && p.compareAtPrice > p.price;
+}
+
 export function isSoldOut(p: ProductDTO): boolean {
   return p.trackStock && p.stock <= 0;
 }
@@ -191,6 +196,17 @@ export type Award = { title: string; detail: string; year: string };
 export function verifiedAwards(awards: Award[]): Award[] {
   return awards.filter(
     (a) => a.title && !/placeholder|\[/i.test(a.detail ?? "") && !/x/i.test(a.year ?? "")
+  );
+}
+
+export type Review = { quote: string; name: string; location?: string; rating?: string };
+/** Only publish complete, owner-entered testimonials; never invent quotes. */
+export function verifiedReviews(reviews: Review[]): Review[] {
+  return reviews.filter(
+    (r) =>
+      r.quote?.trim() &&
+      r.name?.trim() &&
+      !/placeholder|sample|lorem|\[/i.test(`${r.quote} ${r.name}`)
   );
 }
 

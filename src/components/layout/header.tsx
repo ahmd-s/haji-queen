@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, Menu, Search, ShoppingBag } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { Wordmark } from "@/components/storefront/wordmark";
+import { AccountDialog } from "@/components/layout/account-dialog";
+import { AnnouncementTicker } from "@/components/layout/announcement-ticker";
 import { SearchOverlay } from "@/components/layout/search-overlay";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { useCart, cartCount } from "@/store/cart-store";
@@ -25,6 +27,7 @@ export function Header({
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const items = useCart((s) => s.items);
   const openBag = useCart((s) => s.openDrawer);
@@ -45,6 +48,7 @@ export function Header({
   useEffect(() => {
     setSearchOpen(false);
     setMenuOpen(false);
+    setAccountOpen(false);
     closeBag();
   }, [pathname, closeBag]);
 
@@ -71,16 +75,7 @@ export function Header({
         Skip to content
       </a>
 
-      {announcement?.enabled && announcement.text && (
-        <div className="intro-enter bg-ink text-paper">
-          <Link
-            href={announcement.href || "/shop"}
-            className="wrap flex min-h-10 items-center justify-center py-2 text-center text-[0.875rem] leading-snug transition-colors hover:text-sand"
-          >
-            {announcement.text.replace(/\s*\|\s*/g, ". ")}
-          </Link>
-        </div>
-      )}
+      <AnnouncementTicker announcement={announcement} />
 
       <header
         className={cn(
@@ -129,9 +124,9 @@ export function Header({
               <button type="button" className={textLink} onClick={() => setSearchOpen(true)}>
                 Search
               </button>
-              <Link href="/account" className={textLink}>
-                Orders
-              </Link>
+              <button type="button" className={textLink} onClick={() => setAccountOpen(true)}>
+                Account
+              </button>
               <Link href="/wishlist" className={textLink}>
                 Wishlist{wishCount > 0 && <span className="price"> ({wishCount})</span>}
               </Link>
@@ -139,6 +134,14 @@ export function Header({
                 Bag<span className="price"> ({bagCount})</span>
               </button>
             </div>
+            <button
+              type="button"
+              className={cn(iconButton, "xl:hidden")}
+              onClick={() => setAccountOpen(true)}
+              aria-label="Sign in or join Haji Queens"
+            >
+              <UserRound className="size-[1.2rem]" strokeWidth={1.4} />
+            </button>
             <Link
               href="/wishlist"
               className={cn(iconButton, "xl:hidden")}
@@ -160,6 +163,7 @@ export function Header({
         </div>
       </header>
 
+      <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} />
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} links={links} />
       <MobileNav open={menuOpen} onClose={() => setMenuOpen(false)} categories={categories} />
     </>

@@ -161,6 +161,7 @@ export function ShopBrowser({
   const tabs = [
     { id: "all", label: "Everything", href: "/shop" },
     { id: "new", label: "New arrivals", href: "/new-arrivals" },
+    { id: "sale", label: "Sale", href: "/sale" },
     ...categories.map((c) => ({ id: c.slug, label: categoryLabel(c), href: `/category/${c.slug}` })),
   ];
 

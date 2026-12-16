@@ -16,15 +16,23 @@ export function WhatsAppFloat() {
   if (!isWhatsAppConfigured()) return null;
   // Product pages carry their own enquiry link and a sticky buy bar on mobile.
   const onProduct = pathname.startsWith("/product/") || pathname.startsWith("/checkout");
+
   return (
-    <a
-      href={waGeneralLink()}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Chat with Haji Queens on WhatsApp"
-      className={`intro-enter fixed bottom-5 right-5 z-30 size-13 items-center justify-center rounded-full bg-olive text-paper transition-colors hover:bg-ink ${onProduct ? "hidden md:flex" : "flex"}`}
-    >
-      <WhatsAppGlyph className="size-6" />
-    </a>
+    <div className={`intro-enter wa-float ${onProduct ? "hidden md:block" : ""}`}>
+      <span className="wa-float-label" aria-hidden="true">
+        Chat with us
+        <span className="wa-float-label-sub">We usually reply on WhatsApp</span>
+      </span>
+      <a
+        href={waGeneralLink()}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with Haji Queens on WhatsApp"
+        className="wa-float-button"
+      >
+        <span className="wa-float-pulse" aria-hidden="true" />
+        <WhatsAppGlyph className="size-6" />
+      </a>
+    </div>
   );
 }

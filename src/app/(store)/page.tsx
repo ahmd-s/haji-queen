@@ -1,21 +1,34 @@
 import Image from "next/image";
 import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCheck,
+  ClipboardCheck,
+  MessageCircle,
+  Ruler,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import { ProductCard } from "@/components/product/product-card";
 import { getCategories, getContent, getProducts } from "@/lib/data";
 import { formatINR } from "@/lib/money";
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from "@/lib/site";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/site";
 import {
   EDITORIAL,
   categoryLabel,
   categoryPhoto,
   hasPrice,
+  isOnSale,
   newArrivals,
   ownImage,
   photoPosition,
   verifiedAwards,
+  verifiedReviews,
   type Award,
+  type Review,
 } from "@/lib/storefront";
 import { cn } from "@/lib/utils";
+import { isWhatsAppConfigured } from "@/lib/whatsapp";
 import type { ProductDTO } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +57,7 @@ function frameFor(p: ProductDTO, colour?: string, position?: string): Frame | nu
 }
 
 export default async function HomePage() {
-  const [hero, story, measurements, awards, categories, products] = await Promise.all([
+  const [hero, story, measurements, curated, awards, reviews, categories, products] = await Promise.all([
     getContent("hero", {
       headline: "Elegance, Woven Into Every Detail.",
       subtext:
@@ -62,12 +75,18 @@ export default async function HomePage() {
       headline: "Made To Fit You.",
       body: "Share your measurements and our team will personally assist you with sizing, alterations and made-to-measure guidance.",
     }),
+    getContent<{ headline: string; body: string }>("curated", {
+      headline: "The Curated Collections",
+      body: "",
+    }),
     getContent<Award[]>("awards", []),
+    getContent<Review[]>("reviews", []),
     getCategories(),
     getProducts({ sort: "newest" }),
   ]);
 
   const arrivals = newArrivals(products);
+  const saleProducts = products.filter(isOnSale);
   const bySlug = new Map(products.map((p) => [p.slug, p]));
 
   // An image chosen in the admin always leads the hero.
@@ -86,52 +105,107 @@ export default async function HomePage() {
     bySlug.get(STUDY_SLUG) ?? arrivals.find((p) => p.colors.filter((c) => c.images?.length).length >= 5);
   const studyColours = study?.colors.filter((c) => c.images?.length && c.available !== false) ?? [];
   const realAwards = verifiedAwards(awards);
+  const realReviews = verifiedReviews(reviews);
   const storyImage = ownImage(story.image) ?? EDITORIAL.story;
+  const saleImage = saleProducts[0]?.images[0];
+  const whatsapp = isWhatsAppConfigured();
+  const proofCards = [
+    {
+      icon: Sparkles,
+      title: "Seven years of style",
+      body: "A considered edit shaped by seven years of dressing women for real life.",
+    },
+    {
+      icon: Ruler,
+      title: "Made to fit you",
+      body: "Measurements, alterations and made-to-measure help from our team.",
+    },
+    {
+      icon: ClipboardCheck,
+      title: "Confirmed before dispatch",
+      body: "Every order is reviewed and confirmed personally before it is sent.",
+    },
+    ...(whatsapp
+      ? [
+          {
+            icon: MessageCircle,
+            title: "Help from a human",
+            body: "Ask about fabric, fit or availability and get a real answer on WhatsApp.",
+          },
+        ]
+      : []),
+  ];
 
   return (
     <>
       {/* Campaign */}
-      <section aria-label="Campaign">
-        <div className="intro-photos grid grid-cols-[1.9fr_1fr] grid-rows-2 gap-1 sm:grid-cols-[1.4fr_1.15fr_1fr] sm:grid-rows-1">
-          {frames.map((f, i) => (
-            <Link
-              key={f.src}
-              href={f.href}
-              className={cn("group block", i === 0 && "row-span-2 sm:row-span-1")}
-              aria-label={f.note ? `${f.name}, ${f.note}` : f.name}
-            >
-              <div
-                className={cn(
-                  "photo photo-hover sm:aspect-auto sm:h-[clamp(25rem,calc(100svh-20.5rem),52rem)]",
-                  i === 0 ? "h-full min-h-[25rem]" : "aspect-[3/4] h-full w-full"
-                )}
-              >
-                <Image
-                  src={f.src}
-                  alt=""
-                  fill
-                  quality={85}
-                  loading="eager"
-                  fetchPriority={i === 0 ? "high" : undefined}
-                  sizes={i === 0 ? "(max-width: 639px) 66vw, 40vw" : "(max-width: 639px) 34vw, 32vw"}
-                  className="hero-in"
-                  style={{ objectPosition: f.position }}
-                />
-              </div>
-            </Link>
-          ))}
-        </div>
-        <div className="wrap grid items-end gap-x-16 gap-y-5 pt-7 md:grid-cols-[1.35fr_1fr] md:pt-9">
-          <h1 className="intro-enter-text t-hero max-w-[15ch]">{hero.headline.replace(/\.$/, "")}</h1>
-          <div className="intro-enter-text md:pb-2" style={{ "--n": 1 } as React.CSSProperties}>
-            <p className="max-w-[46ch] text-[1.0625rem] leading-relaxed text-ink-soft">{hero.subtext}</p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3">
+      <section aria-label="Campaign" className="home-hero">
+        <div className="wrap intro-photos home-hero-grid">
+          <div className="home-hero-copy">
+            <p className="home-eyebrow intro-enter-text">Haji Queens · By Hazera Khawaja</p>
+            <h1 className="t-hero home-hero-title intro-enter-text">{hero.headline.replace(/\.$/, "")}</h1>
+            <p className="home-hero-subtext intro-enter-text" style={{ "--n": 1 } as React.CSSProperties}>
+              {hero.subtext}
+            </p>
+            <div className="home-hero-actions intro-enter-text" style={{ "--n": 2 } as React.CSSProperties}>
               <Link href="/shop" className="btn btn-solid">
                 {hero.primaryCta}
+                <ArrowRight className="size-4" strokeWidth={1.6} />
               </Link>
               <Link href="/our-story" className="link py-2">
                 {hero.secondaryCta}
               </Link>
+            </div>
+            <div className="home-hero-meta intro-enter-text" style={{ "--n": 3 } as React.CSSProperties}>
+              <span>
+                <CheckCheck className="size-3.5" strokeWidth={1.6} />
+                Complimentary shipping over {formatINR(FREE_SHIPPING_THRESHOLD)}
+              </span>
+              <span>
+                <CheckCheck className="size-3.5" strokeWidth={1.6} />
+                Personal sizing guidance
+              </span>
+            </div>
+          </div>
+
+          <div className="home-hero-visual">
+            <span className="home-hero-arch" aria-hidden="true" />
+            {frames[0] && (
+              <Link href={frames[0].href} className="home-hero-main photo" aria-label={frames[0].name}>
+                <Image
+                  src={frames[0].src}
+                  alt=""
+                  fill
+                  quality={85}
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(max-width: 899px) 92vw, 45vw"
+                  className="hero-in"
+                  style={{ objectPosition: frames[0].position }}
+                />
+              </Link>
+            )}
+            {frames[1] && (
+              <Link href={frames[1].href} className="home-hero-side photo" aria-label={frames[1].name}>
+                <Image
+                  src={frames[1].src}
+                  alt=""
+                  fill
+                  quality={85}
+                  loading="eager"
+                  sizes="(max-width: 899px) 38vw, 19vw"
+                  className="hero-in"
+                  style={{ objectPosition: frames[1].position }}
+                />
+              </Link>
+            )}
+            <div className="home-hero-seal" aria-hidden="true">
+              <span className="home-hero-seal-mark">HQ</span>
+              <span>
+                The new
+                <br />
+                season edit
+              </span>
             </div>
           </div>
         </div>
@@ -139,22 +213,39 @@ export default async function HomePage() {
 
       {/* Collections */}
       <section className="wrap section" aria-labelledby="collections-heading">
-        <h2 id="collections-heading" className="t-head">
-          Shop by collection
-        </h2>
-        <div className="mt-9 grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-5 lg:grid-cols-4">
+        <div className="home-section-head">
+          <div>
+            <p className="home-eyebrow">Find your silhouette</p>
+            <h2 id="collections-heading" className="t-head mt-3">
+              Shop by collection
+            </h2>
+          </div>
+          <Link href="/shop" className="link py-2">
+            View everything
+          </Link>
+        </div>
+        <div
+          className={cn(
+            "mt-9 grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-5 lg:grid-cols-4",
+            saleProducts.length > 0 && "lg:grid-cols-5"
+          )}
+        >
           {categories.slice(0, 4).map((c, i) => {
             const photo = categoryPhoto(c);
             const n = products.filter((p) => p.category.slug === c.slug).length;
             return (
-              <Link key={c.slug} href={`/category/${c.slug}`} className={cn("group block", i % 2 === 1 && "lg:mt-14")}>
+              <Link
+                key={c.slug}
+                href={`/category/${c.slug}`}
+                className={cn("collection-card group block", i % 2 === 1 && "lg:mt-14")}
+              >
                 <div className="photo photo-hover aspect-[3/4]">
                   {photo && (
                     <Image
                       src={photo}
                       alt=""
                       fill
-                      sizes="(max-width: 1023px) 50vw, 25vw"
+                      sizes="(max-width: 1023px) 50vw, 20vw"
                       style={{ objectPosition: photoPosition(photo) }}
                     />
                   )}
@@ -166,17 +257,52 @@ export default async function HomePage() {
               </Link>
             );
           })}
+          {saleProducts.length > 0 && (
+            <Link href="/sale" className="collection-card collection-card-sale group block">
+              <div className="photo photo-hover aspect-[3/4]">
+                {saleImage ? (
+                  <Image
+                    src={saleImage}
+                    alt=""
+                    fill
+                    sizes="(max-width: 1023px) 50vw, 20vw"
+                    style={{ objectPosition: photoPosition(saleImage) }}
+                  />
+                ) : null}
+                <span className="collection-sale-badge">Limited markdown</span>
+              </div>
+              <h3 className="t-sub mt-4 transition-colors group-hover:text-olive">Sale</h3>
+              <p className="mt-0.5 text-[0.9375rem] text-ink-soft">
+                {saleProducts.length} {saleProducts.length === 1 ? "piece" : "pieces"}
+              </p>
+            </Link>
+          )}
         </div>
       </section>
+
+      {/* The edit */}
+      {curated.body && (
+        <section className="home-edit" aria-labelledby="edit-heading">
+          <div className="wrap grid gap-x-16 gap-y-4 md:grid-cols-[1fr_1.15fr] md:items-center">
+            <h2 id="edit-heading" className="t-title max-w-[15ch]">
+              {curated.headline.replace(/\.$/, "")}
+            </h2>
+            <p className="t-body !text-ink-soft">{curated.body}</p>
+          </div>
+        </section>
+      )}
 
       {/* New arrivals */}
       {arrivals.length > 0 && (
         <section className="wrap pb-[var(--section)]" aria-labelledby="new-heading">
-          <div className="flex items-baseline justify-between gap-6">
-            <h2 id="new-heading" className="t-head">
-              New arrivals
-            </h2>
-            <Link href="/new-arrivals" className="link shrink-0 py-1">
+          <div className="home-section-head">
+            <div>
+              <p className="home-eyebrow">Just landed</p>
+              <h2 id="new-heading" className="t-head mt-3">
+                New arrivals
+              </h2>
+            </div>
+            <Link href="/new-arrivals" className="link shrink-0 py-2">
               See all
             </Link>
           </div>
@@ -187,6 +313,57 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* Social proof */}
+      <section className="home-proof" aria-labelledby="proof-heading">
+        <div className="wrap">
+          <div className="home-proof-head">
+            <p className="home-eyebrow">Why customers come back</p>
+            <h2 id="proof-heading" className="t-head mt-3">
+              Good clothes. Better care.
+            </h2>
+            <p className="t-body mt-4 !text-ink-soft">
+              A boutique experience built on real conversations, honest sizing and pieces chosen with care.
+            </p>
+          </div>
+          <div className="home-proof-grid">
+            {proofCards.map(({ icon: Icon, title, body }) => (
+              <article className="home-proof-card" key={title}>
+                <span className="home-proof-icon" aria-hidden="true">
+                  <Icon className="size-5" strokeWidth={1.4} />
+                </span>
+                <h3 className="t-sub mt-5">{title}</h3>
+                <p className="mt-2 text-[0.9375rem] text-ink-soft">{body}</p>
+              </article>
+            ))}
+          </div>
+          {realReviews.length > 0 && (
+            <div className="home-reviews" aria-label="Customer reviews">
+              {realReviews.slice(0, 3).map((r, i) => {
+                const rating = Math.min(5, Math.max(0, Math.floor(Number(r.rating) || 0)));
+                return (
+                  <figure className="home-review" key={`${r.name}-${i}`}>
+                    {rating > 0 && (
+                      <div className="home-review-stars" aria-label={`${rating} out of 5 stars`}>
+                        {Array.from({ length: rating }, (_, star) => (
+                          <Star key={star} className="size-3.5 fill-current" strokeWidth={0} />
+                        ))}
+                      </div>
+                    )}
+                    <blockquote className="t-sub mt-3 text-[1.125rem] leading-relaxed">
+                      “{r.quote}”
+                    </blockquote>
+                    <figcaption className="mt-4 text-[0.9375rem] text-ink-soft">
+                      {r.name}
+                      {r.location ? ` · ${r.location}` : ""}
+                    </figcaption>
+                  </figure>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Colour study */}
       {study && studyColours.length >= 4 && (
@@ -291,14 +468,19 @@ export default async function HomePage() {
 
       {/* What to expect */}
       <section className="wrap section" aria-labelledby="order-heading">
-        <h2 id="order-heading" className="t-head">
-          Ordering from us
-        </h2>
+        <div className="home-section-head">
+          <div>
+            <p className="home-eyebrow">Simple from start to finish</p>
+            <h2 id="order-heading" className="t-head mt-3">
+              Ordering from us
+            </h2>
+          </div>
+        </div>
         <dl className="mt-9 grid gap-x-10 gap-y-8 border-t border-sand pt-8 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               t: "Shipping",
-              d: `${formatINR(SHIPPING_FEE)} per order, free on orders of ${formatINR(FREE_SHIPPING_THRESHOLD)} and above.`,
+              d: `Flat shipping, free on orders of ${formatINR(FREE_SHIPPING_THRESHOLD)} and above.`,
               href: "/shipping-policy",
               l: "Shipping policy",
             },

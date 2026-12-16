@@ -224,6 +224,21 @@ export default function AdminContentPage() {
               </ContentCard>
             ) : null}
 
+            {content.reviews !== undefined ? (
+              <ContentCard
+                title="Customer reviews"
+                description="Only add reviews you have received and checked. Blank rows are not shown on the website."
+                dirty={dirtyKeys.includes("reviews")}
+                onSave={() => void saveKey("reviews")}
+                saving={savingKey === "reviews"}
+              >
+                <ReviewsEditor
+                  value={Array.isArray(content.reviews) ? (content.reviews as StringMap[]) : []}
+                  onChange={(value) => setSection("reviews", value)}
+                />
+              </ContentCard>
+            ) : null}
+
             {content.social !== undefined ? (
               <ContentCard
                 title="Social links & gallery"
@@ -412,6 +427,69 @@ function AwardsEditor({
       ))}
       <SmallButton onClick={() => onChange([...rows, { title: "", detail: "", year: "" }])}>
         Add award
+      </SmallButton>
+    </div>
+  );
+}
+
+function ReviewsEditor({
+  value,
+  onChange,
+}: {
+  value: StringMap[];
+  onChange: (value: StringMap[]) => void;
+}) {
+  const rows = value.length > 0 ? value : [{ name: "", quote: "", location: "", rating: "" }];
+  return (
+    <div className="space-y-3">
+      {rows.map((row, index) => (
+        <div key={index} className="grid gap-3 sm:grid-cols-[1fr_2fr_1fr_90px_auto]">
+          <input
+            className="field-hq h-9 text-[12px]"
+            value={row.name ?? ""}
+            onChange={(event) =>
+              onChange(rows.map((r, i) => (i === index ? { ...r, name: event.target.value } : r)))
+            }
+            placeholder="Customer name"
+            aria-label={`Review ${index + 1} name`}
+          />
+          <input
+            className="field-hq h-9 text-[12px]"
+            value={row.quote ?? ""}
+            onChange={(event) =>
+              onChange(rows.map((r, i) => (i === index ? { ...r, quote: event.target.value } : r)))
+            }
+            placeholder="Verified review text"
+            aria-label={`Review ${index + 1} quote`}
+          />
+          <input
+            className="field-hq h-9 text-[12px]"
+            value={row.location ?? ""}
+            onChange={(event) =>
+              onChange(rows.map((r, i) => (i === index ? { ...r, location: event.target.value } : r)))
+            }
+            placeholder="City (optional)"
+            aria-label={`Review ${index + 1} location`}
+          />
+          <input
+            className="field-hq h-9 text-[12px]"
+            value={row.rating ?? ""}
+            onChange={(event) =>
+              onChange(rows.map((r, i) => (i === index ? { ...r, rating: event.target.value } : r)))
+            }
+            placeholder="1–5"
+            aria-label={`Review ${index + 1} rating`}
+          />
+          <SmallButton
+            tone="danger"
+            onClick={() => onChange(rows.filter((_, i) => i !== index))}
+          >
+            Remove
+          </SmallButton>
+        </div>
+      ))}
+      <SmallButton onClick={() => onChange([...rows, { name: "", quote: "", location: "", rating: "" }])}>
+        Add review
       </SmallButton>
     </div>
   );
