@@ -10,6 +10,7 @@ import {
   Star,
 } from "lucide-react";
 import { ProductCard } from "@/components/product/product-card";
+import { HeroSlider } from "@/components/storefront/hero-slider";
 import { getCategories, getContent, getProducts } from "@/lib/data";
 import { formatINR } from "@/lib/money";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/site";
@@ -99,7 +100,7 @@ export default async function HomePage() {
       return frame ? [frame] : [];
     }),
     ...arrivals.filter((p) => !CAMPAIGN.some((f) => f.slug === p.slug)).flatMap((p) => frameFor(p) ?? []),
-  ].slice(0, 3);
+  ].slice(0, 4);
 
   const study =
     bySlug.get(STUDY_SLUG) ?? arrivals.find((p) => p.colors.filter((c) => c.images?.length).length >= 5);
@@ -169,44 +170,7 @@ export default async function HomePage() {
           </div>
 
           <div className="home-hero-visual">
-            <span className="home-hero-arch" aria-hidden="true" />
-            {frames[0] && (
-              <Link href={frames[0].href} className="home-hero-main photo" aria-label={frames[0].name}>
-                <Image
-                  src={frames[0].src}
-                  alt=""
-                  fill
-                  quality={85}
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(max-width: 899px) 92vw, 45vw"
-                  className="hero-in"
-                  style={{ objectPosition: frames[0].position }}
-                />
-              </Link>
-            )}
-            {frames[1] && (
-              <Link href={frames[1].href} className="home-hero-side photo" aria-label={frames[1].name}>
-                <Image
-                  src={frames[1].src}
-                  alt=""
-                  fill
-                  quality={85}
-                  loading="eager"
-                  sizes="(max-width: 899px) 38vw, 19vw"
-                  className="hero-in"
-                  style={{ objectPosition: frames[1].position }}
-                />
-              </Link>
-            )}
-            <div className="home-hero-seal" aria-hidden="true">
-              <span className="home-hero-seal-mark">HQ</span>
-              <span>
-                The new
-                <br />
-                season edit
-              </span>
-            </div>
+            <HeroSlider slides={frames} />
           </div>
         </div>
       </section>
