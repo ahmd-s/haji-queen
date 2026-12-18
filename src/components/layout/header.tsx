@@ -5,16 +5,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Heart, Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { Wordmark } from "@/components/storefront/wordmark";
-import { AccountDialog } from "@/components/layout/account-dialog";
+import { AccountDialog, type AccountTab } from "@/components/layout/account-dialog";
 import { AnnouncementTicker } from "@/components/layout/announcement-ticker";
 import { SearchOverlay } from "@/components/layout/search-overlay";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { useCart, cartCount } from "@/store/cart-store";
 import { useWishlist } from "@/store/wishlist-store";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { CONSENT_KEY } from "@/lib/pixel";
+import { META_PIXEL_ID } from "@/lib/site";
 import { categoryLabel } from "@/lib/storefront";
 import { cn } from "@/lib/utils";
 import type { CategoryDTO } from "@/lib/types";
+
+const INVITE_KEY = "hq-join-invite";
+const INVITE_DELAY = 7000;
+const INVITE_COOLDOWN = 30 * 24 * 60 * 60 * 1000;
+const BROWSING_PAGE = /^\/(shop|new-arrivals|category\/.+)?$/;
 
 export function Header({
   announcement,
@@ -28,6 +35,8 @@ export function Header({
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountTab, setAccountTab] = useState<AccountTab>("signin");
+  const [invited, setInvited] = useState(false);
 
   const items = useCart((s) => s.items);
   const openBag = useCart((s) => s.openDrawer);
@@ -43,6 +52,46 @@ export function Header({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // A single, polite invitation: after about seven seconds of real browsing
+  // (it starts at the first scroll), on browsing pages only, never over another
+  // panel or while typing, and not again for 30 days once it has been shown.
+  useEffect(() => {
+    if (!BROWSING_PAGE.test(pathname)) return;
+    let timer: number | undefined;
+    try {
+      const last = Number(window.localStorage.getItem(INVITE_KEY));
+      if (last && Date.now() - last < INVITE_COOLDOWN) return;
+      if (META_PIXEL_ID && !window.localStorage.getItem(CONSENT_KEY)) return;
+    } catch {
+      return;
+    }
+    const show = () => {
+      const typing = document.activeElement?.matches("input, textarea, select");
+      if (document.querySelector("dialog[open]") || typing || document.documentElement.dataset.intro) return;
+      try {
+        window.localStorage.setItem(INVITE_KEY, String(Date.now()));
+      } catch {}
+      setAccountTab("join");
+      setInvited(true);
+      setAccountOpen(true);
+    };
+    const onScroll = () => {
+      window.removeEventListener("scroll", onScroll);
+      timer = window.setTimeout(show, INVITE_DELAY);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+    };
+  }, [pathname]);
+
+  const openAccount = () => {
+    setInvited(false);
+    setAccountTab("signin");
+    setAccountOpen(true);
+  };
 
   // Close anything open when the customer moves to another page.
   useEffect(() => {
@@ -124,7 +173,7 @@ export function Header({
               <button type="button" className={textLink} onClick={() => setSearchOpen(true)}>
                 Search
               </button>
-              <button type="button" className={textLink} onClick={() => setAccountOpen(true)}>
+              <button type="button" className={textLink} onClick={openAccount}>
                 Account
               </button>
               <Link href="/wishlist" className={textLink}>
@@ -137,7 +186,7 @@ export function Header({
             <button
               type="button"
               className={cn(iconButton, "xl:hidden")}
-              onClick={() => setAccountOpen(true)}
+              onClick={openAccount}
               aria-label="Sign in or join Haji Queens"
             >
               <UserRound className="size-[1.2rem]" strokeWidth={1.4} />
@@ -163,7 +212,13 @@ export function Header({
         </div>
       </header>
 
-      <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} />
+      <AccountDialog
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        tab={accountTab}
+        onTab={setAccountTab}
+        invited={invited}
+      />
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} links={links} />
       <MobileNav open={menuOpen} onClose={() => setMenuOpen(false)} categories={categories} />
     </>

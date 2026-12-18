@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, MessageCircle, Sparkles } from "lucide-react";
 import { Sheet, SheetHeader } from "@/components/storefront/sheet";
@@ -11,8 +10,23 @@ import { cn } from "@/lib/utils";
  * Customer access entry point. We do not pretend to authenticate: orders are
  * tracked with the order number + phone, and "join" starts a WhatsApp note.
  */
-export function AccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [tab, setTab] = useState<"signin" | "join">("signin");
+export type AccountTab = "signin" | "join";
+
+export function AccountDialog({
+  open,
+  onClose,
+  tab,
+  onTab,
+  invited = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  tab: AccountTab;
+  onTab: (tab: AccountTab) => void;
+  /** Opened by the timed invitation rather than by the customer: offers a plain "Not now". */
+  invited?: boolean;
+}) {
+  const setTab = onTab;
   const whatsapp = isWhatsAppConfigured();
 
   return (
@@ -97,6 +111,11 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
           </div>
         )}
 
+        {invited && (
+          <button type="button" onClick={onClose} className="account-dismiss">
+            Not now, keep browsing
+          </button>
+        )}
         <p className="account-note">We never ask for card details or a password here.</p>
       </div>
     </Sheet>

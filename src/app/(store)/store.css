@@ -1172,6 +1172,19 @@ html:has(.hq dialog[open]) {
 .hq .account-secondary:hover {
   color: var(--color-olive);
 }
+.hq .account-dismiss {
+  display: block;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  color: var(--color-ink-soft);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-decoration-color: var(--color-sand);
+  text-underline-offset: 0.3em;
+}
+.hq .account-dismiss:hover {
+  color: var(--color-ink);
+}
 .hq .account-note {
   margin-top: 1.5rem;
   padding-top: 1rem;
